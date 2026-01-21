@@ -364,7 +364,7 @@ trait Cmp {
 
 Structs get automatic field-by-field comparison. No `PartialEq`/`Eq` distinction—partial ordering semantics (like float's NaN) are handled by compiler propagation.
 
-### Arithmetic Operators
+### Arithmetic Operators (not yet implemented)
 
 ```wado
 trait Add { type Output; fn add(self, rhs: Self) -> Self::Output; }
