@@ -1379,6 +1379,172 @@ Note: `IndexAssign` takes a value parameter rather than returning `&mut T` (like
 - Trait objects (`dyn Trait`)
 - Fully qualified syntax for disambiguation (`<Type as Trait>::method()`)
 
+### Operator Overloading
+
+Wado uses trait-based operator overloading, similar to Rust. Each operator maps to a trait with a specific method.
+
+#### Design Rationale
+
+Trait-based operator overloading was chosen because:
+
+1. **Consistency**: Aligns with Wado's existing trait system
+2. **Type safety**: Associated types ensure type correctness
+3. **Discoverability**: Clear which types support which operators
+4. **Generic programming**: Enables generic functions with operator bounds
+
+#### Indexing Traits
+
+Unlike Rust's two indexing traits (`Index` and `IndexMut`), Wado defines four:
+
+```wado
+/// Read returning reference: container[index] -> &Output
+pub trait Index<IndexType> {
+    type Output;
+    fn index(&self, index: IndexType) -> &Self::Output;
+}
+
+/// Read returning value: container[index] -> Output
+pub trait IndexValue<IndexType> {
+    type Output;
+    fn index_value(&self, index: IndexType) -> Self::Output;
+}
+
+/// Mutable access: container[index].mutating_method()
+pub trait IndexMut<IndexType> {
+    type Output;
+    fn index_mut(&mut self, index: IndexType) -> &mut Self::Output;
+}
+
+/// Assignment: container[index] = value
+pub trait IndexAssign<IndexType> {
+    type Input;
+    fn index_assign(&mut self, index: IndexType, value: Self::Input);
+}
+```
+
+**Why Four Traits (Difference from Rust)**
+
+The separation into four traits reflects Wasm GC's fundamental constraints:
+
+1. **Wasm GC semantics**: `array.get` returns a value for primitives but a reference for reference types. You cannot get a mutable reference to a primitive array element—reading and writing are fundamentally different operations.
+
+2. **`Index` vs `IndexValue`**: `Index` returns `&Output` (reference), while `IndexValue` returns `Output` (copy). This distinction is semantically honest about what the operation actually does:
+   - `Index`: Works for containers storing reference types (e.g., `Array<Struct>`)
+   - `IndexValue`: Required for containers storing primitives (e.g., `Array<i32>`)
+
+3. **`IndexMut` vs `IndexAssign`**: Rust's `IndexMut` returns `&mut T`, allowing `arr[i] = value` through deref coercion. Wado's `IndexAssign` takes a value parameter directly, matching Wasm GC's `array.set` operation.
+
+**Why Not Proxy Objects**
+
+C++'s `vector<bool>` uses proxy objects that pretend to be references. This is widely considered a design mistake:
+
+- Proxies don't behave like real references (`auto x = vec[i]` captures proxy, not value)
+- Template code breaks unexpectedly
+- Mental model mismatch causes bugs
+
+By using `IndexValue`, Wado is explicit: "you get a copy, not a reference."
+
+**Compiler Resolution**
+
+The compiler desugars `[]` syntax based on implemented traits:
+
+| Expression | Resolution |
+| --- | --- |
+| `let x = c[i]` | Check `Index` → `*c.index(i)`, else check `IndexValue` → `c.index_value(i)` |
+| `c[i] = v` | Check `IndexAssign` → `c.index_assign(i, v)` |
+| `c[i].method()` | Depends on method's `self` type (`&self` vs `&mut self`) |
+
+#### Comparison Traits
+
+Wado uses a single `Cmp` trait for all comparisons:
+
+```wado
+pub enum Ordering {
+    Less,
+    Equal,
+    Greater,
+}
+
+pub trait Cmp {
+    fn cmp(&self, other: &Self) -> Ordering;
+}
+```
+
+**Difference from Rust: No `PartialEq`/`PartialOrd`**
+
+Rust distinguishes between:
+
+- `PartialEq`/`Eq`: For types where equality may not be defined for all values (e.g., `f64::NAN != f64::NAN`)
+- `PartialOrd`/`Ord`: For types where ordering may not be total
+
+Wado simplifies this to a single `Cmp` trait because:
+
+1. **Compiler-propagated semantics**: Partial ordering behavior (like float's NaN comparisons) is handled by the compiler. When a struct contains a float field, the compiler automatically propagates the partial ordering semantics without requiring a separate trait.
+
+2. **Automatic derivation**: Structs get automatic field-by-field comparison. The compiler generates `Cmp` implementations that correctly handle fields with partial ordering.
+
+3. **Simpler mental model**: Users don't need to understand the `Partial*` vs full trait distinction or when to derive which.
+
+**Operator Mapping**
+
+| Operator | Trait Method | Desugaring |
+| --- | --- | --- |
+| `a == b` | `Cmp::cmp` | `a.cmp(&b) == Ordering::Equal` |
+| `a != b` | `Cmp::cmp` | `a.cmp(&b) != Ordering::Equal` |
+| `a < b` | `Cmp::cmp` | `a.cmp(&b) == Ordering::Less` |
+| `a <= b` | `Cmp::cmp` | `a.cmp(&b) != Ordering::Greater` |
+| `a > b` | `Cmp::cmp` | `a.cmp(&b) == Ordering::Greater` |
+| `a >= b` | `Cmp::cmp` | `a.cmp(&b) != Ordering::Less` |
+
+#### Arithmetic Operator Traits
+
+```wado
+trait Add { type Output; fn add(self, rhs: Self) -> Self::Output; }
+trait Sub { type Output; fn sub(self, rhs: Self) -> Self::Output; }
+trait Mul { type Output; fn mul(self, rhs: Self) -> Self::Output; }
+trait Div { type Output; fn div(self, rhs: Self) -> Self::Output; }
+trait Rem { type Output; fn rem(self, rhs: Self) -> Self::Output; }
+trait Neg { type Output; fn neg(self) -> Self::Output; }
+```
+
+#### Bitwise Operator Traits
+
+```wado
+trait BitAnd { type Output; fn bitand(self, rhs: Self) -> Self::Output; }
+trait BitOr  { type Output; fn bitor(self, rhs: Self) -> Self::Output; }
+trait BitXor { type Output; fn bitxor(self, rhs: Self) -> Self::Output; }
+trait BitNot { type Output; fn bitnot(self) -> Self::Output; }
+trait Shl    { type Output; fn shl(self, rhs: u32) -> Self::Output; }
+trait Shr    { type Output; fn shr(self, rhs: u32) -> Self::Output; }
+```
+
+#### Compound Assignment Traits
+
+Compound assignment operators enable in-place mutation:
+
+```wado
+trait AddAssign<Rhs = Self> { fn add_assign(&mut self, rhs: Rhs); }
+trait SubAssign<Rhs = Self> { fn sub_assign(&mut self, rhs: Rhs); }
+// Also: MulAssign, DivAssign, RemAssign, BitAndAssign, etc.
+```
+
+These take `&mut self` and have no return value, enabling efficient in-place operations.
+
+#### Non-Overloadable Operators
+
+The following operators cannot be overloaded:
+
+| Operator | Reason |
+| --- | --- |
+| `&&`, `\|\|` | Short-circuit evaluation semantics cannot be preserved |
+| `!` | Reserved for logical NOT (use `BitNot` for `~`) |
+| `=` | Basic assignment has special value semantics |
+| `..`, `..=` | Range construction syntax |
+| `.`, `::` | Member/namespace access |
+| `()` | Function call (may be added via `Fn` traits in future) |
+
+See `docs/wep-2026-01-18-operator-overloading.md` and `docs/wep-2026-01-20-indexing-traits.md` for detailed design rationale.
+
 ### Enums, Variants, and Flags
 
 Wado follows Component Model's distinction between enums and variants (unlike Rust):

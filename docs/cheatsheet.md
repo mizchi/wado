@@ -316,6 +316,66 @@ Traits use static dispatch - method calls are resolved at compile time to the co
 
 Associated types allow traits to declare placeholder types that are specified by implementors. Use `Self::TypeName` to refer to an associated type within trait methods.
 
+## Operator Overloading
+
+Wado uses traits for operator overloading, similar to Rust.
+
+### Indexing Traits
+
+Four traits handle `[]` operations (not two like Rust):
+
+```wado
+// Read returning reference: container[i] -> &T
+trait Index<Idx> {
+    type Output;
+    fn index(&self, index: Idx) -> &Self::Output;
+}
+
+// Read returning value: container[i] -> T (for primitives)
+trait IndexValue<Idx> {
+    type Output;
+    fn index_value(&self, index: Idx) -> Self::Output;
+}
+
+// Mutable access: container[i].mutate()
+trait IndexMut<Idx> {
+    type Output;
+    fn index_mut(&mut self, index: Idx) -> &mut Self::Output;
+}
+
+// Assignment: container[i] = value
+trait IndexAssign<Idx> {
+    type Input;
+    fn index_assign(&mut self, index: Idx, value: Self::Input);
+}
+```
+
+`Array<T>` implements `IndexValue` + `IndexAssign` (not `Index`/`IndexMut`) because Wasm GC cannot return references to primitive array elements.
+
+### Comparison
+
+Comparison operators (`==`, `!=`, `<`, `<=`, `>`, `>=`) use the `Cmp` trait:
+
+```wado
+trait Cmp {
+    fn cmp(&self, other: &Self) -> Ordering;
+}
+```
+
+Structs get automatic field-by-field comparison. No `PartialEq`/`Eq` distinction—partial ordering semantics (like float's NaN) are handled by compiler propagation.
+
+### Arithmetic Operators
+
+```wado
+trait Add { type Output; fn add(self, rhs: Self) -> Self::Output; }
+trait Sub { type Output; fn sub(self, rhs: Self) -> Self::Output; }
+trait Mul { type Output; fn mul(self, rhs: Self) -> Self::Output; }
+trait Div { type Output; fn div(self, rhs: Self) -> Self::Output; }
+trait Neg { type Output; fn neg(self) -> Self::Output; }
+// Also: Rem, BitAnd, BitOr, BitXor, BitNot, Shl, Shr
+// Compound: AddAssign, SubAssign, etc. (take &mut self)
+```
+
 ## Control Flow
 
 ```wado
