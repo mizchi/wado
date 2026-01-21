@@ -1448,11 +1448,11 @@ By using `IndexValue`, Wado is explicit: "you get a copy, not a reference."
 
 The compiler desugars `[]` syntax based on implemented traits:
 
-| Expression | Resolution |
-| --- | --- |
-| `let x = c[i]` | Check `Index` → `*c.index(i)`, else check `IndexValue` → `c.index_value(i)` |
-| `c[i] = v` | Check `IndexAssign` → `c.index_assign(i, v)` |
-| `c[i].method()` | Depends on method's `self` type (`&self` vs `&mut self`) |
+| Expression      | Resolution                                                                  |
+| --------------- | --------------------------------------------------------------------------- |
+| `let x = c[i]`  | Check `Index` → `*c.index(i)`, else check `IndexValue` → `c.index_value(i)` |
+| `c[i] = v`      | Check `IndexAssign` → `c.index_assign(i, v)`                                |
+| `c[i].method()` | Depends on method's `self` type (`&self` vs `&mut self`)                    |
 
 #### Comparison Traits
 
@@ -1487,14 +1487,14 @@ Wado simplifies this to a single `Cmp` trait because:
 
 **Operator Mapping**
 
-| Operator | Trait Method | Desugaring |
-| --- | --- | --- |
-| `a == b` | `Cmp::cmp` | `a.cmp(&b) == Ordering::Equal` |
-| `a != b` | `Cmp::cmp` | `a.cmp(&b) != Ordering::Equal` |
-| `a < b` | `Cmp::cmp` | `a.cmp(&b) == Ordering::Less` |
-| `a <= b` | `Cmp::cmp` | `a.cmp(&b) != Ordering::Greater` |
-| `a > b` | `Cmp::cmp` | `a.cmp(&b) == Ordering::Greater` |
-| `a >= b` | `Cmp::cmp` | `a.cmp(&b) != Ordering::Less` |
+| Operator | Trait Method | Desugaring                       |
+| -------- | ------------ | -------------------------------- |
+| `a == b` | `Cmp::cmp`   | `a.cmp(&b) == Ordering::Equal`   |
+| `a != b` | `Cmp::cmp`   | `a.cmp(&b) != Ordering::Equal`   |
+| `a < b`  | `Cmp::cmp`   | `a.cmp(&b) == Ordering::Less`    |
+| `a <= b` | `Cmp::cmp`   | `a.cmp(&b) != Ordering::Greater` |
+| `a > b`  | `Cmp::cmp`   | `a.cmp(&b) == Ordering::Greater` |
+| `a >= b` | `Cmp::cmp`   | `a.cmp(&b) != Ordering::Less`    |
 
 #### Arithmetic Operator Traits
 
@@ -1534,14 +1534,14 @@ These take `&mut self` and have no return value, enabling efficient in-place ope
 
 The following operators cannot be overloaded:
 
-| Operator | Reason |
-| --- | --- |
+| Operator     | Reason                                                 |
+| ------------ | ------------------------------------------------------ |
 | `&&`, `\|\|` | Short-circuit evaluation semantics cannot be preserved |
-| `!` | Reserved for logical NOT (use `BitNot` for `~`) |
-| `=` | Basic assignment has special value semantics |
-| `..`, `..=` | Range construction syntax |
-| `.`, `::` | Member/namespace access |
-| `()` | Function call (may be added via `Fn` traits in future) |
+| `!`          | Reserved for logical NOT (use `BitNot` for `~`)        |
+| `=`          | Basic assignment has special value semantics           |
+| `..`, `..=`  | Range construction syntax                              |
+| `.`, `::`    | Member/namespace access                                |
+| `()`         | Function call (may be added via `Fn` traits in future) |
 
 See `docs/wep-2026-01-18-operator-overloading.md` and `docs/wep-2026-01-20-indexing-traits.md` for detailed design rationale.
 
