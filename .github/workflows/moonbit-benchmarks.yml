@@ -1,0 +1,35 @@
+name: MoonBit benchmarks
+
+on:
+  pull_request:
+    paths:
+      - "wasm-size/Makefile"
+      - "wasm-size/moonbit/**"
+      - ".github/workflows/moonbit-benchmarks.yml"
+  push:
+    branches: [main]
+    paths:
+      - "wasm-size/Makefile"
+      - "wasm-size/moonbit/**"
+      - ".github/workflows/moonbit-benchmarks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - uses: bytecodealliance/actions/wasmtime/setup@v1
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - run: make -C wasm-size build-moonbit
+      - name: Check Wasmtime output
+        run: |
+          test "$(wasmtime wasm-size/out/hello_world_moonbit.wasm)" = 'Hello, World!'
+          test "$(wasmtime wasm-size/out/pi_approx_moonbit.wasm)" = 'pi = 3.1415916535897743'

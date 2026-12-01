@@ -6,3 +6,7 @@
 # plan files
 plan.md
 PLAN.md
+
+# MoonBit benchmark outputs
+/wasm-size/moonbit/_build/
+/wasm-size/moonbit/**/.mooncakes/

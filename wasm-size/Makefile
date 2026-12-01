@@ -70,10 +70,10 @@ build-assemblyscript: $(OUT_DIR)
 # === Moonbit (uses peter-jerry-ye/wasi for WASI support) ===
 build-moonbit: $(OUT_DIR)
 	@echo "Building Moonbit..."
-	cd moonbit/hello_world && moon build --target wasm --strip
-	cd moonbit/pi_approx && moon build --target wasm --strip
-	cp moonbit/hello_world/target/wasm/release/build/src/src.wasm $(OUT_DIR)/hello_world_moonbit.wasm
-	cp moonbit/pi_approx/target/wasm/release/build/src/src.wasm $(OUT_DIR)/pi_approx_moonbit.wasm
+	cd moonbit/hello_world && moon build src --target wasm --release --strip
+	cd moonbit/pi_approx && moon build src --target wasm --release --strip
+	cp moonbit/_build/wasm/release/build/hello_world/src/src.wasm $(OUT_DIR)/hello_world_moonbit.wasm
+	cp moonbit/_build/wasm/release/build/pi_approx/src/src.wasm $(OUT_DIR)/pi_approx_moonbit.wasm
 
 # === Wado (component model - wasm-opt not supported) ===
 build-wado: $(OUT_DIR)
@@ -126,7 +126,7 @@ report-wasm-size: build-rust build-zig build-tinygo build-assemblyscript build-m
 clean:
 	rm -rf $(OUT_DIR)
 	rm -rf rust/hello_world/target rust/pi_approx/target
-	rm -rf moonbit/hello_world/target moonbit/pi_approx/target
+	$(RM) -r moonbit/_build
 	rm -rf assemblyscript/node_modules
 
 install-deps:

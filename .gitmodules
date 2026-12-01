@@ -10,3 +10,6 @@
 [submodule "vendor/wasm-tools"]
 	path = vendor/wasm-tools
 	url = https://github.com/bytecodealliance/wasm-tools.git
+[submodule "wasm-size/moonbit/vendor/wasip1"]
+	path = wasm-size/moonbit/wasi/source
+	url = https://github.com/moonbit-community/wasip1.git
