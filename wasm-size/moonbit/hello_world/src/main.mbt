@@ -1,3 +1,6 @@
+///|
 fn main {
-  try { @stdio.stdout.write_sync("Hello, World!\n") } catch { _ => () }
+  @sync_io.Writer::write_sync(@stdio.stdout, "Hello, World!\n") catch {
+    _ => ()
+  }
 }

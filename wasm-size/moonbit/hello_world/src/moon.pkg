@@ -1,0 +1,12 @@
+import {
+  "peter-jerry-ye/wasi/stdio",
+  "peter-jerry-ye/wasi/sync_io",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "wasm"
+
+options(
+  link: { "wasm": { "export-memory-name": "memory" } },
+)

@@ -45,6 +45,14 @@ Compares WebAssembly binary sizes across different languages.
 
 ## Usage
 
+Initialize the pinned WASI dependency from the repository root before building the
+MoonBit benchmarks.
+
+```sh
+git submodule update --init -- wasm-size/moonbit/wasi/source
+make -C wasm-size build-moonbit
+```
+
 ```sh
 # Install dependencies (see below)
 make install-deps
